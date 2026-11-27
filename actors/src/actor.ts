@@ -1,14 +1,15 @@
+import { canvasClientMessageSchema } from "@design-terse/schemas"
 import { Actor, Ephemeral, type ActorContext, type ActorSocket } from "terse-sdk/actor"
 import { drizzle, migrate } from "terse-sdk/drizzle"
 import migrations from "./db/migrations/migrations.js"
 import * as schema from "./db/schema.js"
 
-export type Frame = { id: string; html: string; x: number; y: number }
+export type Frame = { id: string; html: string; x: number; y: number; width: number; height: number }
 export type CanvasData = { frames: Frame[] }
 
 export type CanvasMetadata = { userId: string }
-export type CanvasIncoming = CanvasData
-export type CanvasOutgoing = CanvasData
+export type CanvasIncoming = { type: "saveFrame"; frame: Frame }
+export type CanvasOutgoing = { type: "canvas"; frames: Frame[] } | { type: "frame"; frame: Frame }
 type CanvasSocket = ActorSocket<CanvasMetadata, CanvasOutgoing>
 
 export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing> {
@@ -24,19 +25,22 @@ export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing
         return { frames: await this.#orm.select().from(schema.frames) }
     }
 
-    async saveCanvas(canvas: CanvasData): Promise<void> {
-        await this.#orm.transaction(async tx => {
-            await tx.delete(schema.frames)
-            if (canvas.frames.length > 0) await tx.insert(schema.frames).values(canvas.frames)
-        })
-        this.broadcast(canvas)
+    /** Creates the frame, or replaces it if one with the same id exists. */
+    async saveFrame(frame: Frame): Promise<void> {
+        await this.#orm.insert(schema.frames).values(frame).onConflictDoUpdate({ target: schema.frames.id, set: frame })
+        this.broadcast({ type: "frame", frame })
     }
 
     async onConnect(socket: CanvasSocket): Promise<void> {
-        socket.send(await this.getCanvas())
+        socket.send({ type: "canvas", ...(await this.getCanvas()) })
     }
 
-    async onMessage(socket: CanvasSocket, canvas: CanvasIncoming): Promise<void> {
-        await this.saveCanvas(canvas)
+    async onMessage(_socket: CanvasSocket, message: CanvasIncoming): Promise<void> {
+        const parsed = canvasClientMessageSchema.safeParse(message)
+        if (!parsed.success) return
+        switch (parsed.data.type) {
+            case "saveFrame":
+                return this.saveFrame(parsed.data.frame)
+        }
     }
 }

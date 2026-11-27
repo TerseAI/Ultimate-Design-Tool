@@ -3,6 +3,7 @@ import { createCanvasSchema } from "@design-terse/schemas";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
+import { actors } from "../generated/index.js";
 import { authRouter, withAuth } from "./auth";
 import { prisma } from "./db";
 
@@ -45,6 +46,17 @@ app.post("/canvases", withAuth, async (req, res) => {
     data: { ...parsed.data, members: { create: { userId: res.locals.user.id } } },
   });
   res.status(201).json({ canvas });
+});
+
+app.get<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {
+  const userId = res.locals.user.id;
+  const canvas = await prisma.canvas.findFirst({ where: { id: req.params.id, members: { some: { userId } } } });
+  if (!canvas) {
+    res.sendStatus(404);
+    return;
+  }
+  const { websocketUrl } = await actors.Canvas.prepareWebsocket({ actorId: canvas.id, metadata: { userId } });
+  res.json({ canvas, websocketUrl });
 });
 
 app.delete<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {

@@ -5,4 +5,6 @@ export const frames = sqliteTable("frames", {
     html: text().notNull(),
     x: real().notNull(),
     y: real().notNull(),
+    width: real().notNull().default(1440),
+    height: real().notNull().default(1024),
 })

@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import backend, { backendUrl } from "@/backend";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import CanvasView from "@/CanvasView";
 import Home from "@/Home";
 import { userSchema, type User } from "@design-terse/schemas";
+
+const canvasId = location.pathname.match(/^\/canvases\/([^/]+)\/?$/)?.[1];
 
 function App() {
   const [user, setUser] = useState<User | null>();
@@ -20,7 +23,7 @@ function App() {
   }, [user]);
 
   if (user === undefined) return null;
-  if (user) return <Home email={user.email} />;
+  if (user) return canvasId ? <CanvasView id={canvasId} /> : <Home email={user.email} />;
 
   return (
     <main className="grid min-h-dvh place-items-center px-4">

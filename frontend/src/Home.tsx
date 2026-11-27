@@ -157,11 +157,19 @@ export default function Home({ email }: { email: string }) {
           ) : (
             <ItemGroup className={listClass}>
               {canvases.map((canvas) => (
-                <Item key={canvas.id} role="listitem" className={rowClass}>
+                <Item
+                  key={canvas.id}
+                  role="listitem"
+                  className={`${rowClass} relative hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50`}
+                >
                   <ItemContent className="min-w-0">
-                    <ItemTitle className="block w-full truncate">{canvas.name}</ItemTitle>
+                    <ItemTitle className="block w-full truncate">
+                      <a href={`/canvases/${canvas.id}`} className="outline-none after:absolute after:inset-0">
+                        {canvas.name}
+                      </a>
+                    </ItemTitle>
                   </ItemContent>
-                  <ItemActions>
+                  <ItemActions className="relative">
                     <time dateTime={canvas.updatedAt.toISOString()} className="text-sm text-muted-foreground tabular-nums">
                       {dateFormat.format(canvas.updatedAt)}
                     </time>

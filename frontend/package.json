@@ -13,6 +13,7 @@
     "@design-terse/schemas": "file:../schemas",
     "@fontsource-variable/geist": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@xyflow/react": "^13.0.3",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
