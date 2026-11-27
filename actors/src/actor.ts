@@ -1,17 +1,42 @@
-import { Actor, Emittable, Persisted, type ActorSocket } from "terse-sdk/actor"
+import { Actor, Ephemeral, type ActorContext, type ActorSocket } from "terse-sdk/actor"
+import { drizzle, migrate } from "terse-sdk/drizzle"
+import migrations from "./db/migrations/migrations.js"
+import * as schema from "./db/schema.js"
 
-export class Counter extends Actor<{ userId: string }, { by: number }, { count: number }> {
-    @Persisted
-    @Emittable
-    count = 0
+export type Frame = { id: string; html: string; x: number; y: number }
+export type CanvasData = { frames: Frame[] }
 
-    async increment(by = 1): Promise<number> {
-        this.count += by
-        return this.count
+export type CanvasMetadata = { userId: string }
+export type CanvasIncoming = CanvasData
+export type CanvasOutgoing = CanvasData
+type CanvasSocket = ActorSocket<CanvasMetadata, CanvasOutgoing>
+
+export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing> {
+    @Ephemeral
+    #orm = drizzle(this.db, { schema })
+
+    constructor(context: ActorContext) {
+        super(context)
+        migrate(this.db, migrations)
     }
 
-    async onMessage(socket: ActorSocket<{ userId: string }, { count: number }>, message: { by: number }): Promise<void> {
-        await this.increment(message.by)
-        this.broadcast({ count: this.count })
+    async getCanvas(): Promise<CanvasData> {
+        return { frames: await this.#orm.select().from(schema.frames) }
+    }
+
+    async saveCanvas(canvas: CanvasData): Promise<void> {
+        await this.#orm.transaction(async tx => {
+            await tx.delete(schema.frames)
+            if (canvas.frames.length > 0) await tx.insert(schema.frames).values(canvas.frames)
+        })
+        this.broadcast(canvas)
+    }
+
+    async onConnect(socket: CanvasSocket): Promise<void> {
+        socket.send(await this.getCanvas())
+    }
+
+    async onMessage(socket: CanvasSocket, canvas: CanvasIncoming): Promise<void> {
+        await this.saveCanvas(canvas)
     }
 }
