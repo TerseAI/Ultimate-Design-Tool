@@ -38,5 +38,10 @@ export function useCanvas(id: string) {
     return frame;
   }
 
-  return { canvas, frames, status, reconnect, addFrame };
+  function moveFrame(id: string, position: { x: number; y: number }) {
+    const frame = frames?.find((f) => f.id === id);
+    if (frame && (frame.x !== position.x || frame.y !== position.y)) connection.current?.saveFrame({ ...frame, ...position });
+  }
+
+  return { canvas, frames, status, reconnect, addFrame, moveFrame };
 }

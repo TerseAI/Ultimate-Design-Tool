@@ -46,7 +46,11 @@ export function openCanvas(
             if (!closed) on.status(isAxiosError(error) && error.response?.status === 404 ? "not-found" : "failed");
         });
     return {
-        saveFrame: (frame) => socket?.send(JSON.stringify({ type: "saveFrame", frame } satisfies CanvasClientMessage)),
+        saveFrame: (frame) => {
+            frames = upsert(frames, frame);
+            on.frames(frames);
+            socket?.send(JSON.stringify({ type: "saveFrame", frame } satisfies CanvasClientMessage));
+        },
         close: () => {
             closed = true;
             if (socket) socket.onclose = null;

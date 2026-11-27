@@ -8,7 +8,6 @@ import {
   useReactFlow,
   useViewport,
   type FitViewOptions,
-  type Node,
   type NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
@@ -25,9 +24,9 @@ import {
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { useCanvas } from "@/hooks/useCanvas";
+import { useFrameNodes, type FrameNode } from "@/hooks/useFrameNodes";
 import type { Frame } from "@design-terse/schemas";
 
-type FrameNode = Node<{ html: string; title: string }, "frame">;
 type FrameSize = { width: number; height: number };
 
 const nodeTypes = { frame: FrameNodeView };
@@ -47,21 +46,14 @@ export default function CanvasView({ id }: { id: string }) {
 }
 
 function CanvasPage({ id }: { id: string }) {
-  const { canvas, frames, status, reconnect, addFrame } = useCanvas(id);
+  const { canvas, frames, status, reconnect, addFrame, moveFrame } = useCanvas(id);
   const { fitBounds } = useReactFlow();
 
   function createFrame(size: FrameSize) {
     fitBounds(addFrame(size), { padding: "48px" });
   }
 
-  const nodes: FrameNode[] | undefined = frames?.map((frame, index) => ({
-    id: frame.id,
-    type: "frame",
-    position: { x: frame.x, y: frame.y },
-    width: frame.width,
-    height: frame.height,
-    data: { html: frame.html, title: `Frame ${index + 1}` },
-  }));
+  const { nodes, onNodesChange, onNodeDragStop } = useFrameNodes(frames, moveFrame);
 
   return (
     <div className="flex h-dvh flex-col">
@@ -90,13 +82,14 @@ function CanvasPage({ id }: { id: string }) {
         {nodes && (
           <ReactFlow
             nodes={nodes}
+            onNodesChange={onNodesChange}
+            onNodeDragStop={onNodeDragStop}
             nodeTypes={nodeTypes}
             fitView
             fitViewOptions={fitViewOptions}
             minZoom={0.05}
             maxZoom={4}
             panOnScroll
-            nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable={false}
             attributionPosition="bottom-left"
