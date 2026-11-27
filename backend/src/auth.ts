@@ -42,7 +42,7 @@ export async function withAuth(req: Request, res: Response, next: NextFunction) 
       return res.sendStatus(401);
     }
     res.cookie(SESSION_COOKIE, refreshed.sealedSession, cookieOptions);
-    return res.redirect(req.originalUrl);
+    return res.redirect(307, req.originalUrl);
   } catch {
     res.clearCookie(SESSION_COOKIE, cookieOptions);
     return res.sendStatus(401);

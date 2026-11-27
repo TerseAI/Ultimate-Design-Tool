@@ -1,0 +1,33 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// The id doubles as the Canvas actor id; frames live in the actor.
+model Canvas {
+  id        String         @id @default(cuid())
+  name      String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  members   CanvasMember[]
+}
+
+model CanvasMember {
+  canvas    Canvas   @relation(fields: [canvasId], references: [id], onDelete: Cascade)
+  canvasId  String
+  /// WorkOS user id
+  userId    String
+  createdAt DateTime @default(now())
+
+  @@id([canvasId, userId])
+  @@index([userId])
+}
