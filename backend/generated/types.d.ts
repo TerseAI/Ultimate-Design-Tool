@@ -9,7 +9,7 @@ interface $CanvasContract {
     State: {}
     Methods: {
         getCanvas(): Promise<CanvasData>
-        /** Creates the frame, or replaces it if one with the same id exists. */
+        getFrame(id: string): Promise<Frame | null>
         saveFrame(frame: Frame): Promise<void>
     }
 }

@@ -37,6 +37,10 @@ export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing
         return { frames: [...this.#frames.values()] }
     }
 
+    async getFrame(id: string): Promise<Frame | null> {
+        return this.#frames.get(id) ?? null
+    }
+
     async saveFrame(frame: Frame): Promise<void> {
         this.#frames.set(frame.id, frame)
         await this.#orm.insert(schema.frames).values(frame).onConflictDoUpdate({ target: schema.frames.id, set: frame })

@@ -6,6 +6,7 @@ import express from "express";
 import { actors } from "../generated/index.js";
 import { authRouter, withAuth } from "./auth";
 import { prisma } from "./db";
+import { mcpRouter } from "./mcp";
 
 const frontendUrl = "http://localhost:5173";
 
@@ -19,6 +20,7 @@ app.get("/health", (_req, res) => {
 });
 
 app.use(authRouter);
+app.use(mcpRouter);
 
 app.get("/", (_req, res) => {
   res.redirect(frontendUrl);

@@ -24,6 +24,7 @@ export const actors = {
                 actorId,
                 [
                     { name: "getCanvas", result: "value" },
+                    { name: "getFrame", result: "value" },
                     { name: "saveFrame", result: "void" }
                 ],
                 transport

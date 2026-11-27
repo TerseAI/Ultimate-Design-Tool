@@ -55,6 +55,10 @@ export declare namespace actors {
                 Args: Parameters<Stub["getCanvas"]>
                 Result: Awaited<ReturnType<Stub["getCanvas"]>>
             }
+            ["getFrame"]: {
+                Args: Parameters<Stub["getFrame"]>
+                Result: Awaited<ReturnType<Stub["getFrame"]>>
+            }
             ["saveFrame"]: {
                 Args: Parameters<Stub["saveFrame"]>
                 Result: Awaited<ReturnType<Stub["saveFrame"]>>
@@ -71,6 +75,10 @@ export declare namespace actors {
             namespace getCanvas {
                 type Args = $MethodTypes["getCanvas"]["Args"]
                 type Result = $MethodTypes["getCanvas"]["Result"]
+            }
+            namespace getFrame {
+                type Args = $MethodTypes["getFrame"]["Args"]
+                type Result = $MethodTypes["getFrame"]["Result"]
             }
             namespace saveFrame {
                 type Args = $MethodTypes["saveFrame"]["Args"]

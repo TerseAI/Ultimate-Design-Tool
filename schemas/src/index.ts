@@ -33,6 +33,14 @@ export const frameSchema = z.object({
 });
 export type Frame = z.infer<typeof frameSchema>;
 
+const frameGap = 100;
+
+/** Where a new frame goes: to the right of the existing ones, lined up with the topmost. */
+export function nextFramePosition(frames: Frame[]): { x: number; y: number } {
+  if (!frames.length) return { x: 0, y: 0 };
+  return { x: Math.max(...frames.map((f) => f.x + f.width)) + frameGap, y: Math.min(...frames.map((f) => f.y)) };
+}
+
 export const canvasDataSchema = z.object({ frames: frameSchema.array() });
 export type CanvasData = z.infer<typeof canvasDataSchema>;
 

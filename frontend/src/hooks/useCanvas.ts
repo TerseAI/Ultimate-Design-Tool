@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { openCanvas, type CanvasConnection, type CanvasStatus } from "@/backend";
-import type { Canvas, Frame } from "@design-terse/schemas";
+import { nextFramePosition, type Canvas, type Frame } from "@design-terse/schemas";
 
-const frameGap = 100;
 const blankHtml = "<!doctype html><html><body></body></html>";
 
 /** Connects to a canvas, keeps its frames live, and adds new ones. */
@@ -26,14 +25,7 @@ export function useCanvas(id: string) {
 
   /** Adds a blank frame to the right of the existing ones and returns it. */
   function addFrame(size: { width: number; height: number }): Frame {
-    const existing = frames ?? [];
-    const frame: Frame = {
-      id: crypto.randomUUID(),
-      html: blankHtml,
-      x: existing.length ? Math.max(...existing.map((f) => f.x + f.width)) + frameGap : 0,
-      y: existing.length ? Math.min(...existing.map((f) => f.y)) : 0,
-      ...size,
-    };
+    const frame: Frame = { id: crypto.randomUUID(), html: blankHtml, ...nextFramePosition(frames ?? []), ...size };
     connection.current?.saveFrame(frame);
     return frame;
   }
