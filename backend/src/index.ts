@@ -27,12 +27,12 @@ app.get("/", (_req, res) => {
 });
 
 app.get("/me", withAuth, (_req, res) => {
-  res.json({ user: res.locals.user });
+  res.json({ user: res.locals.user, canManageTeam: res.locals.permissions.includes("widgets:users-table:manage") });
 });
 
 app.get("/canvases", withAuth, async (_req, res) => {
   const canvases = await prisma.canvas.findMany({
-    where: { members: { some: { userId: res.locals.user.id } } },
+    where: { organizationId: res.locals.organizationId },
     orderBy: { updatedAt: "desc" },
   });
   res.json({ canvases });
@@ -45,14 +45,14 @@ app.post("/canvases", withAuth, async (req, res) => {
     return;
   }
   const canvas = await prisma.canvas.create({
-    data: { ...parsed.data, members: { create: { userId: res.locals.user.id } } },
+    data: { ...parsed.data, organizationId: res.locals.organizationId, members: { create: { userId: res.locals.user.id } } },
   });
   res.status(201).json({ canvas });
 });
 
 app.get<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {
   const userId = res.locals.user.id;
-  const canvas = await prisma.canvas.findFirst({ where: { id: req.params.id, members: { some: { userId } } } });
+  const canvas = await prisma.canvas.findFirst({ where: { id: req.params.id, organizationId: res.locals.organizationId } });
   if (!canvas) {
     res.sendStatus(404);
     return;
@@ -63,7 +63,7 @@ app.get<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {
 
 app.delete<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {
   const { count } = await prisma.canvas.deleteMany({
-    where: { id: req.params.id, members: { some: { userId: res.locals.user.id } } },
+    where: { id: req.params.id, organizationId: res.locals.organizationId },
   });
   res.sendStatus(count ? 204 : 404);
 });

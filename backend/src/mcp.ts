@@ -12,6 +12,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { actors } from "../generated/index.js";
 import { prisma } from "./db";
+import { ensureTeam } from "./team";
+import { workos } from "./workos";
 
 /** Must match a Resource Indicator in the WorkOS dashboard; AuthKit issues tokens with this as their audience. */
 const mcpUrl = new URL("http://localhost:3000/mcp");
@@ -30,7 +32,7 @@ async function verifyAccessToken(token: string): Promise<AuthInfo> {
       clientId: String(payload.client_id ?? ""),
       scopes: typeof payload.scope === "string" ? payload.scope.split(" ") : [],
       expiresAt: payload.exp,
-      extra: { userId: payload.sub },
+      extra: { userId: payload.sub, organizationId: typeof payload.org_id === "string" ? payload.org_id : undefined },
     };
   } catch {
     throw new InvalidTokenError("Invalid access token");
@@ -44,24 +46,24 @@ const result = (value: Record<string, unknown>): CallToolResult => ({
 });
 const failure = (message: string): CallToolResult => ({ isError: true, content: [{ type: "text", text: message }] });
 
-/** The user's canvases are the only ones they can reach. */
-function findCanvas(id: string, userId: string) {
-  return prisma.canvas.findFirst({ where: { id, members: { some: { userId } } } });
+/** Only the team's canvases are reachable. */
+function findCanvas(id: string, organizationId: string) {
+  return prisma.canvas.findFirst({ where: { id, organizationId } });
 }
 
-function createServer(userId: string) {
+function createServer(organizationId: string) {
   const server = new McpServer({ name: "design-terse", version: "1.0.0" });
 
   server.registerTool(
     "list_canvases",
     {
-      description: "Lists the user's design canvases, most recently updated first.",
+      description: "Lists the design canvases of the user's team, most recently updated first.",
       outputSchema: { canvases: z.object({ id: z.string(), name: z.string(), updatedAt: z.string().describe("ISO 8601 timestamp") }).array() },
       annotations: { readOnlyHint: true },
     },
     async () => {
       const canvases = await prisma.canvas.findMany({
-        where: { members: { some: { userId } } },
+        where: { organizationId },
         orderBy: { updatedAt: "desc" },
         select: { id: true, name: true, updatedAt: true },
       });
@@ -78,7 +80,7 @@ function createServer(userId: string) {
       annotations: { readOnlyHint: true },
     },
     async ({ canvasId }) => {
-      const canvas = await findCanvas(canvasId, userId);
+      const canvas = await findCanvas(canvasId, organizationId);
       if (!canvas) return failure("Canvas not found.");
       const { frames } = await actors.Canvas.get(canvas.id).getCanvas();
       return result({ id: canvas.id, name: canvas.name, frames: frames.map(({ html: _html, ...frame }) => frame) });
@@ -94,7 +96,7 @@ function createServer(userId: string) {
       annotations: { readOnlyHint: true },
     },
     async ({ canvasId, frameId }) => {
-      const canvas = await findCanvas(canvasId, userId);
+      const canvas = await findCanvas(canvasId, organizationId);
       if (!canvas) return failure("Canvas not found.");
       const frame = await actors.Canvas.get(canvas.id).getFrame(frameId);
       return frame ? result(frame) : failure("Frame not found.");
@@ -120,7 +122,7 @@ function createServer(userId: string) {
       outputSchema: { frameId: z.string(), x: z.number(), y: z.number(), width: z.number(), height: z.number() },
     },
     async ({ canvasId, frameId, html, width, height }) => {
-      const canvas = await findCanvas(canvasId, userId);
+      const canvas = await findCanvas(canvasId, organizationId);
       if (!canvas) return failure("Canvas not found.");
       const actor = actors.Canvas.get(canvas.id);
       const { frames } = await actor.getCanvas();
@@ -145,7 +147,7 @@ function createServer(userId: string) {
       annotations: { destructiveHint: true, idempotentHint: true },
     },
     async ({ canvasId, frameId }) => {
-      const canvas = await findCanvas(canvasId, userId);
+      const canvas = await findCanvas(canvasId, organizationId);
       if (!canvas) return failure("Canvas not found.");
       const actor = actors.Canvas.get(canvas.id);
       if (!(await actor.getFrame(frameId))) return failure("Frame not found.");
@@ -171,7 +173,9 @@ const auth = requireBearerAuth({
 
 // Stateless: every request gets its own server, so nothing is kept between calls.
 mcpRouter.post(mcpUrl.pathname, auth, async (req, res) => {
-  const server = createServer(String(req.auth!.extra!.userId));
+  const { userId, organizationId } = req.auth!.extra as { userId: string; organizationId?: string };
+  // Tokens from before the user was on a team don't name one.
+  const server = createServer(organizationId ?? (await ensureTeam(await workos.userManagement.getUser(userId))));
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   res.on("close", () => {
     transport.close();

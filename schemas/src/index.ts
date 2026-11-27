@@ -3,8 +3,16 @@ import { z } from "zod";
 export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  profilePictureUrl: z.string().nullable(),
 });
 export type User = z.infer<typeof userSchema>;
+
+export const meSchema = z.object({ user: userSchema, canManageTeam: z.boolean() });
+export type Me = z.infer<typeof meSchema>;
+
+export const widgetTokenSchema = z.object({ token: z.string() });
 
 export const canvasSchema = z.object({
   id: z.string(),

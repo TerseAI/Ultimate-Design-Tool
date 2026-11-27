@@ -1,32 +1,36 @@
-import { useEffect, useState } from "react";
-import backend, { backendUrl } from "@/backend";
+import { lazy, Suspense } from "react";
+import { backendUrl } from "@/backend";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import CanvasView from "@/CanvasView";
 import Home from "@/Home";
-import { userSchema, type User } from "@design-terse/schemas";
+import { useMe } from "@/hooks/useMe";
+
+// Loaded on demand, since the WorkOS widgets and their styles are large.
+const AccountPage = lazy(() => import("@/AccountPage"));
 
 const canvasId = location.pathname.match(/^\/canvases\/([^/]+)\/?$/)?.[1];
+const isAccountPage = /^\/account\/?$/.test(location.pathname);
 
 function App() {
-  const [user, setUser] = useState<User | null>();
+  const me = useMe();
 
-  useEffect(() => {
-    backend
-      .get("/me")
-      .then((res) => setUser(userSchema.parse(res.data.user)))
-      .catch(() => setUser(null));
-  }, []);
-
-  useEffect(() => {
-    if (user === null) document.title = "Log In · Design Terse";
-  }, [user]);
-
-  if (user === undefined) return null;
-  if (user) return canvasId ? <CanvasView id={canvasId} /> : <Home email={user.email} />;
+  if (me === undefined) return null;
+  if (me) {
+    if (canvasId) return <CanvasView id={canvasId} />;
+    if (isAccountPage) {
+      return (
+        <Suspense>
+          <AccountPage canManageTeam={me.canManageTeam} />
+        </Suspense>
+      );
+    }
+    return <Home user={me.user} />;
+  }
 
   return (
     <main className="grid min-h-dvh place-items-center px-4">
+      <title>Log In · Design Terse</title>
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle>

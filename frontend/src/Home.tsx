@@ -9,13 +9,14 @@ import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/componen
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import DeleteCanvasButton from "@/DeleteCanvasButton";
-import { canvasSchema, createCanvasSchema, type Canvas } from "@design-terse/schemas";
+import AccountButton from "@/AccountButton";
+import { canvasSchema, createCanvasSchema, type Canvas, type User } from "@design-terse/schemas";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const listClass = "gap-0 rounded-xl border bg-card";
 const rowClass = "h-16 flex-nowrap rounded-none px-4 not-last:border-b-border";
 
-export default function Home({ email }: { email: string }) {
+export default function Home({ user }: { user: User }) {
   const [canvases, setCanvases] = useState<Canvas[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [nameError, setNameError] = useState("");
@@ -77,7 +78,7 @@ export default function Home({ email }: { email: string }) {
           </span>
           <form method="post" action={`${backendUrl}/logout`} className="flex min-w-0 items-center gap-3">
             <span className="hidden truncate text-sm text-muted-foreground sm:block" translate="no">
-              {email}
+              {user.email}
             </span>
             <Button type="submit" variant="outline" size="lg" className="max-sm:h-11">
               Log Out
@@ -86,7 +87,7 @@ export default function Home({ email }: { email: string }) {
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      <main id="main" className="mx-auto max-w-5xl px-4 pt-10 pb-24 sm:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <h1 className="text-2xl font-semibold tracking-tight">Canvases</h1>
           <form onSubmit={create} noValidate className="flex w-full items-start gap-2 sm:w-auto">
@@ -184,6 +185,7 @@ export default function Home({ email }: { email: string }) {
           )}
         </section>
       </main>
+      <AccountButton user={user} />
     </>
   );
 }
