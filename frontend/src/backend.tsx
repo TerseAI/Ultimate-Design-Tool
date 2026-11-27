@@ -18,7 +18,14 @@ export default backend;
 
 export type CanvasStatus = "loading" | "open" | "closed" | "not-found" | "failed";
 
-export type CanvasConnection = { saveFrame: (frame: Frame) => void; close: () => void };
+export type CanvasConnection = {
+    saveFrame: (frame: Frame) => void;
+    /** Shares a live drag position with everyone else on the canvas, at most every 50ms. Doesn't save. */
+    moveFrame: (id: string, position: { x: number; y: number }) => void;
+    close: () => void;
+};
+
+const moveInterval = 50;
 
 /** Loads a canvas and keeps its frames in sync with the actor. */
 export function openCanvas(
@@ -28,6 +35,8 @@ export function openCanvas(
     let socket: WebSocket | undefined;
     let closed = false;
     let frames: Frame[] = [];
+    let lastMove = 0;
+    const send = (message: CanvasClientMessage) => socket?.send(JSON.stringify(message));
     backend
         .get(`/canvases/${id}`)
         .then((res) => {
@@ -38,7 +47,9 @@ export function openCanvas(
             socket.onclose = () => on.status("closed");
             socket.onmessage = (event) => {
                 const message = canvasServerMessageSchema.parse(JSON.parse(event.data));
-                frames = message.type === "canvas" ? message.frames : upsert(frames, message.frame);
+                if (message.type === "canvas") frames = message.frames;
+                else if (message.type === "frame") frames = upsert(frames, message.frame);
+                else frames = frames.map((f) => (f.id === message.id ? { ...f, x: message.x, y: message.y } : f));
                 on.frames(frames);
             };
         })
@@ -49,7 +60,13 @@ export function openCanvas(
         saveFrame: (frame) => {
             frames = upsert(frames, frame);
             on.frames(frames);
-            socket?.send(JSON.stringify({ type: "saveFrame", frame } satisfies CanvasClientMessage));
+            send({ type: "saveFrame", frame });
+        },
+        moveFrame: (id, position) => {
+            const now = performance.now();
+            if (now - lastMove < moveInterval) return;
+            lastMove = now;
+            send({ type: "moveFrame", id, ...position });
         },
         close: () => {
             closed = true;

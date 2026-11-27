@@ -36,15 +36,19 @@ export type Frame = z.infer<typeof frameSchema>;
 export const canvasDataSchema = z.object({ frames: frameSchema.array() });
 export type CanvasData = z.infer<typeof canvasDataSchema>;
 
-/** What a browser sends to the Canvas actor over its WebSocket. */
+const framePositionSchema = { id: z.string(), x: z.number(), y: z.number() };
+
+/** What a browser sends to the Canvas actor over its WebSocket. `moveFrame` is a live drag position and isn't saved. */
 export const canvasClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("saveFrame"), frame: frameSchema }),
+  z.object({ type: z.literal("moveFrame"), ...framePositionSchema }),
 ]);
 export type CanvasClientMessage = z.infer<typeof canvasClientMessageSchema>;
 
-/** What the Canvas actor sends back: every frame on connect, then each frame as it's saved. */
+/** What the Canvas actor sends back: every frame on connect, each frame as it's saved, and other people's drags. */
 export const canvasServerMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("canvas"), frames: frameSchema.array() }),
   z.object({ type: z.literal("frame"), frame: frameSchema }),
+  z.object({ type: z.literal("frameMoved"), ...framePositionSchema }),
 ]);
 export type CanvasServerMessage = z.infer<typeof canvasServerMessageSchema>;

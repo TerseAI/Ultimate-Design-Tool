@@ -16,10 +16,14 @@ interface $CanvasContract {
 type CanvasData = {
     frames: Frame[]
 }
-type CanvasIncoming = {
-    type: "saveFrame"
-    frame: Frame
-}
+type CanvasIncoming =
+    | {
+          type: "saveFrame"
+          frame: Frame
+      }
+    | ({
+          type: "moveFrame"
+      } & FramePosition)
 type CanvasMetadata = {
     userId: string
 }
@@ -32,6 +36,9 @@ type CanvasOutgoing =
           type: "frame"
           frame: Frame
       }
+    | ({
+          type: "frameMoved"
+      } & FramePosition)
 type Frame = {
     id: string
     html: string
@@ -39,6 +46,11 @@ type Frame = {
     y: number
     width: number
     height: number
+}
+type FramePosition = {
+    id: string
+    x: number
+    y: number
 }
 
 export {}

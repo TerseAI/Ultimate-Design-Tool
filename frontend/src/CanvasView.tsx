@@ -46,14 +46,14 @@ export default function CanvasView({ id }: { id: string }) {
 }
 
 function CanvasPage({ id }: { id: string }) {
-  const { canvas, frames, status, reconnect, addFrame, moveFrame } = useCanvas(id);
+  const { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame } = useCanvas(id);
   const { fitBounds } = useReactFlow();
 
   function createFrame(size: FrameSize) {
     fitBounds(addFrame(size), { padding: "48px" });
   }
 
-  const { nodes, onNodesChange, onNodeDragStop } = useFrameNodes(frames, moveFrame);
+  const { nodes, onNodesChange, onNodeDragStop } = useFrameNodes(frames, { drag: dragFrame, drop: moveFrame });
 
   return (
     <div className="flex h-dvh flex-col">

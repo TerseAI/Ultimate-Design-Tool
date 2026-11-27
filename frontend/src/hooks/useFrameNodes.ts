@@ -4,8 +4,10 @@ import type { Frame } from "@design-terse/schemas";
 
 export type FrameNode = Node<{ html: string; title: string }, "frame">;
 
-/** Turns frames into React Flow nodes. Follows the frame being dragged and calls onMove when it's dropped. */
-export function useFrameNodes(frames: Frame[] | null, onMove: (id: string, position: XYPosition) => void) {
+type MoveHandler = (id: string, position: XYPosition) => void;
+
+/** Turns frames into React Flow nodes. Follows the frame being dragged, calling onDrag as it moves and onDrop when it's let go. */
+export function useFrameNodes(frames: Frame[] | null, on: { drag: MoveHandler; drop: MoveHandler }) {
   const [dragging, setDragging] = useState<{ id: string; position: XYPosition } | null>(null);
 
   const nodes: FrameNode[] | undefined = frames?.map((frame, index) => ({
@@ -19,12 +21,14 @@ export function useFrameNodes(frames: Frame[] | null, onMove: (id: string, posit
 
   const onNodesChange: OnNodesChange<FrameNode> = (changes) => {
     for (const change of changes) {
-      if (change.type === "position" && change.position) setDragging({ id: change.id, position: change.position });
+      if (change.type !== "position" || !change.position) continue;
+      setDragging({ id: change.id, position: change.position });
+      on.drag(change.id, change.position);
     }
   };
 
   const onNodeDragStop: OnNodeDrag<FrameNode> = (_event, node) => {
-    onMove(node.id, node.position);
+    on.drop(node.id, node.position);
     setDragging(null);
   };
 

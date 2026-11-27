@@ -38,10 +38,16 @@ export function useCanvas(id: string) {
     return frame;
   }
 
+  /** Shows a frame's position to others while it's dragged, without saving it. */
+  function dragFrame(id: string, position: { x: number; y: number }) {
+    connection.current?.moveFrame(id, position);
+  }
+
+  /** Saves a frame's new position, e.g. when it's dropped. */
   function moveFrame(id: string, position: { x: number; y: number }) {
     const frame = frames?.find((f) => f.id === id);
     if (frame && (frame.x !== position.x || frame.y !== position.y)) connection.current?.saveFrame({ ...frame, ...position });
   }
 
-  return { canvas, frames, status, reconnect, addFrame, moveFrame };
+  return { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame };
 }
