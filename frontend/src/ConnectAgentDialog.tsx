@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
-import { BotIcon, CheckIcon, CopyIcon, ExternalLinkIcon, InfoIcon } from "lucide-react";
+import { BotIcon, CheckIcon, CopyIcon, InfoIcon } from "lucide-react";
 import { backendUrl } from "@/backend";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSeparator, FieldTitle } from "@/components/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupTextarea } from "@/components/ui/input-group";
+import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCopy } from "@/hooks/useCopy";
 import type { Canvas } from "@design-terse/schemas";
@@ -14,59 +19,65 @@ const isLocal = ["localhost", "127.0.0.1"].includes(new URL(mcpUrl).hostname);
 const cursorInstallUrl = `cursor://anysphere.cursor-deeplink/mcp/install?name=${serverName}&config=${btoa(JSON.stringify({ url: mcpUrl }))}`;
 const vscodeInstallUrl = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: serverName, type: "http", url: mcpUrl }))}`;
 
-type Step = { text: ReactNode; copy?: string; install?: { href: string; label: string } };
+type Step = { title: string; description?: ReactNode; copy?: string; install?: { href: string; label: string } };
+type Agent = { id: string; name: string; steps: Step[]; note?: { title: string; description: string } };
 
-const agents: { id: string; name: string; steps: Step[]; note?: ReactNode }[] = [
+const signInStep = (description: ReactNode): Step => ({ title: "Sign In", description });
+
+const agents: Agent[] = [
   {
     id: "claude-code",
     name: "Claude Code",
     steps: [
-      { text: "Run this in your terminal:", copy: `claude mcp add --transport http ${serverName} ${mcpUrl}` },
-      { text: <>Start Claude Code, run <Code>/mcp</Code>, choose {serverName}, and sign in.</> },
+      { title: "Add the Server", description: "Run this in your terminal.", copy: `claude mcp add --transport http ${serverName} ${mcpUrl}` },
+      signInStep(<>Start Claude Code, run <Kbd>/mcp</Kbd>, select {serverName}, then authenticate.</>),
     ],
   },
   {
     id: "cursor",
     name: "Cursor",
     steps: [
-      { text: "Add the server, then confirm the install in Cursor:", install: { href: cursorInstallUrl, label: "Add to Cursor" } },
-      { text: <>In Cursor Settings → MCP, sign in to {serverName} when it asks.</> },
+      { title: "Add the Server", description: "Cursor opens and asks you to confirm.", install: { href: cursorInstallUrl, label: "Add to Cursor" } },
+      signInStep(<>In Cursor Settings → MCP, connect {serverName}.</>),
     ],
   },
   {
     id: "codex",
     name: "Codex",
     steps: [
-      { text: "Run this in your terminal:", copy: `codex mcp add ${serverName} --url ${mcpUrl}` },
-      { text: "Then sign in:", copy: `codex mcp login ${serverName}` },
+      { title: "Add the Server", description: "Run this in your terminal.", copy: `codex mcp add ${serverName} --url ${mcpUrl}` },
+      { title: "Sign In", description: "Opens your browser to sign in.", copy: `codex mcp login ${serverName}` },
     ],
   },
   {
     id: "claude",
     name: "Claude",
     steps: [
-      { text: <>In Claude, go to Customize → Connectors, click + Add, then Add custom connector.</> },
-      { text: "Name it Design Terse and paste this URL:", copy: mcpUrl },
-      { text: "Click Connect and sign in." },
+      { title: "Add a Custom Connector", description: "In Claude, go to Customize → Connectors → Add → Add custom connector." },
+      { title: "Paste This URL", description: "Name it Design Terse.", copy: mcpUrl },
+      signInStep("Click Connect and sign in with your Design Terse account."),
     ],
-    note: isLocal && (
-      <>Claude connects from Anthropic’s cloud, so this works once Design Terse is on a public HTTPS address. Until then, use Claude Code.</>
-    ),
+    note: isLocal
+      ? {
+          title: "Needs a Public Address",
+          description: "Claude connects from Anthropic’s cloud, so it can’t reach localhost. Use Claude Code until Design Terse is deployed.",
+        }
+      : undefined,
   },
   {
     id: "vscode",
     name: "VS Code",
     steps: [
-      { text: "Add the server, then confirm the install in VS Code:", install: { href: vscodeInstallUrl, label: "Add to VS Code" } },
-      { text: <>Sign in to {serverName} when VS Code asks.</> },
+      { title: "Add the Server", description: "VS Code opens and asks you to confirm.", install: { href: vscodeInstallUrl, label: "Add to VS Code" } },
+      signInStep(<>Sign in to {serverName} when VS Code asks.</>),
     ],
   },
   {
     id: "other",
     name: "Other",
     steps: [
-      { text: "Add a remote (Streamable HTTP) MCP server with this URL:", copy: mcpUrl },
-      { text: "Sign in with your Design Terse account when your agent asks. No API key needed." },
+      { title: "Add the Server", description: "Add a remote MCP server (Streamable HTTP) with this URL.", copy: mcpUrl },
+      signInStep("Sign in with your Design Terse account when your agent asks. No API key needed."),
     ],
   },
 ];
@@ -85,15 +96,13 @@ export default function ConnectAgentDialog({ canvas }: { canvas: Canvas | null }
           Connect Agent
         </Button>
       </DialogTrigger>
-      <DialogContent className="grid-cols-1 gap-5 sm:max-w-xl">
+      <DialogContent className="grid-cols-1 gap-6 sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Connect an Agent</DialogTitle>
-          <DialogDescription>
-            Let your AI agent read & design frames on your team’s canvases. It signs in with your Design Terse account.
-          </DialogDescription>
+          <DialogDescription>Let your AI agent read & design frames on your team’s canvases. It signs in as you.</DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue={agents[0].id} className="gap-4">
+        <Tabs defaultValue={agents[0].id} className="gap-5">
           <TabsList className="w-full">
             {agents.map((agent) => (
               <TabsTrigger key={agent.id} value={agent.id}>
@@ -102,62 +111,84 @@ export default function ConnectAgentDialog({ canvas }: { canvas: Canvas | null }
             ))}
           </TabsList>
           {agents.map((agent) => (
-            <TabsContent key={agent.id} value={agent.id} className="flex flex-col gap-4">
-              <ol className="flex flex-col gap-4">
+            <TabsContent key={agent.id} value={agent.id}>
+              <FieldGroup className="gap-5">
                 {agent.steps.map((step, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span
-                      aria-hidden
-                      className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium tabular-nums"
-                    >
-                      {i + 1}
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-2 pt-px">
-                      <p>{step.text}</p>
-                      {step.copy && <CopyField value={step.copy} />}
-                      {step.install && (
-                        <Button asChild size="lg" className="w-fit">
-                          <a href={step.install.href}>
-                            {step.install.label}
-                            <ExternalLinkIcon />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-                  </li>
+                  <StepField key={i} id={`${agent.id}-step-${i}`} number={i + 1} step={step} />
                 ))}
-              </ol>
-              {agent.note && (
-                <p className="flex gap-2 rounded-lg border bg-muted/50 p-3 text-muted-foreground">
-                  <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  <span>{agent.note}</span>
-                </p>
-              )}
+                {agent.note && (
+                  <Alert>
+                    <InfoIcon />
+                    <AlertTitle>{agent.note.title}</AlertTitle>
+                    <AlertDescription>{agent.note.description}</AlertDescription>
+                  </Alert>
+                )}
+              </FieldGroup>
             </TabsContent>
           ))}
         </Tabs>
 
-        <div className="flex flex-col gap-2 border-t pt-4">
-          <p className="font-medium">Then try asking:</p>
-          <CopyField value={prompt} wrap />
-        </div>
+        <FieldSeparator />
+
+        <Field>
+          <FieldLabel htmlFor="agent-prompt">Then Try Asking</FieldLabel>
+          <CopyText id="agent-prompt" value={prompt} multiline />
+        </Field>
       </DialogContent>
     </Dialog>
   );
 }
 
-function CopyField({ value, wrap }: { value: string; wrap?: boolean }) {
-  const { copied, copy } = useCopy();
+function StepField({ id, number, step }: { id: string; number: number; step: Step }) {
+  const title = (
+    <>
+      <Badge variant="secondary" className="size-5 rounded-full p-0 tabular-nums">
+        {number}
+      </Badge>
+      {step.title}
+    </>
+  );
   return (
-    <div className="flex items-start gap-1 rounded-lg border bg-muted/50 py-1 pr-1 pl-3">
-      <code className={`min-w-0 flex-1 py-1 font-mono text-xs ${wrap ? "break-words" : "overflow-x-auto whitespace-nowrap"}`}>{value}</code>
-      <Button variant="ghost" size="icon-sm" aria-label={copied ? "Copied" : "Copy"} onClick={() => copy(value)}>
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </Button>
-    </div>
+    <Field>
+      {step.copy ? <FieldLabel htmlFor={id}>{title}</FieldLabel> : <FieldTitle>{title}</FieldTitle>}
+      {step.description && <FieldDescription>{step.description}</FieldDescription>}
+      {step.copy && <CopyText id={id} value={step.copy} />}
+      {step.install && (
+        <div>
+          <Button asChild>
+            <a href={step.install.href}>{step.install.label}</a>
+          </Button>
+        </div>
+      )}
+    </Field>
   );
 }
 
-function Code({ children }: { children: ReactNode }) {
-  return <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">{children}</code>;
+/** Read-only text with a copy button. */
+function CopyText({ id, value, multiline }: { id: string; value: string; multiline?: boolean }) {
+  const { copied, copy } = useCopy();
+  const button = (
+    <InputGroupButton
+      size={multiline ? "xs" : "icon-xs"}
+      variant={multiline ? "secondary" : "ghost"}
+      aria-label={copied ? "Copied" : "Copy"}
+      onClick={() => copy(value)}
+    >
+      {copied ? <CheckIcon /> : <CopyIcon />}
+      {multiline && (copied ? "Copied" : "Copy")}
+    </InputGroupButton>
+  );
+  return multiline ? (
+    <InputGroup>
+      <InputGroupTextarea id={id} value={value} readOnly rows={2} className="resize-none" />
+      <InputGroupAddon align="block-end" className="justify-end">
+        {button}
+      </InputGroupAddon>
+    </InputGroup>
+  ) : (
+    <InputGroup>
+      <InputGroupInput id={id} value={value} readOnly className="font-mono text-xs" onFocus={(event) => event.currentTarget.select()} />
+      <InputGroupAddon align="inline-end">{button}</InputGroupAddon>
+    </InputGroup>
+  );
 }

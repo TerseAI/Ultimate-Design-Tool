@@ -2,6 +2,8 @@
 
 In this code base, you will find a simple multiplayer design tool built fully with Durable Actors powering the canvas + coordination.
 
+![A Design Terse canvas with two mobile frames and a desktop landing page](docs/canvas.png)
+
 ## The Actors
 
 In the `actors` folder, you will find the `Canvas` actor. This is the core of the project. Every canvas gets its own tiny server + SQLite DB.
