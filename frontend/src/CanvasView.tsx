@@ -15,6 +15,7 @@ import "@xyflow/react/dist/style.css";
 import { ArrowLeftIcon, ChevronDownIcon, FileIcon, MinusIcon, PlusIcon, SearchXIcon, WifiOffIcon } from "lucide-react";
 import type { CanvasStatus } from "@/backend";
 import { Button } from "@/components/ui/button";
+import ConnectAgentDialog from "@/ConnectAgentDialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,6 +84,7 @@ function CanvasPage({ id }: { id: string }) {
           </>
         )}
         <PresenceAvatars peers={peers} />
+        <ConnectAgentDialog canvas={canvas} />
         <NewFrameMenu disabled={status !== "open"} onCreate={createFrame} />
       </header>
 
