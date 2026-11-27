@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { openCanvas, type CanvasConnection, type CanvasPeer, type CanvasStatus } from "@/backend";
+import { editHtml } from "@/lib/html";
+import type { LayerRef } from "@/lib/layers";
 import { nextFramePosition, type Canvas, type Frame, type Point } from "@design-terse/schemas";
 
 const blankHtml = "<!doctype html><html><body></body></html>";
 
-/** Connects to a canvas, keeps its frames and the people on it live, and adds new frames. */
+/** Connects to a canvas, keeps its frames and the people on it live, and adds and edits frames. */
 export function useCanvas(id: string) {
   const [canvas, setCanvas] = useState<Canvas | null>(null);
   const [frames, setFrames] = useState<Frame[] | null>(null);
@@ -36,10 +38,18 @@ export function useCanvas(id: string) {
     connection.current?.moveFrame(id, position);
   }
 
-  /** Saves a frame's new position, e.g. when it's dropped. */
-  function moveFrame(id: string, position: { x: number; y: number }) {
+  /** Saves changes to a frame, e.g. its position when it's dropped. Skips the save if nothing changed. */
+  function updateFrame(id: string, changes: Partial<Omit<Frame, "id">>) {
     const frame = frames?.find((f) => f.id === id);
-    if (frame && (frame.x !== position.x || frame.y !== position.y)) connection.current?.saveFrame({ ...frame, ...position });
+    if (!frame) return;
+    const next = { ...frame, ...changes };
+    if ((Object.keys(changes) as (keyof Frame)[]).some((key) => next[key] !== frame[key])) connection.current?.saveFrame(next);
+  }
+
+  /** Edits one element of a frame's HTML, e.g. to restyle or remove it. */
+  function editLayer({ frameId, path }: LayerRef, edit: (element: Element) => void) {
+    const frame = frames?.find((f) => f.id === frameId);
+    if (frame) updateFrame(frameId, { html: editHtml(frame.html, path, edit) });
   }
 
   function deleteFrame(id: string) {
@@ -51,5 +61,5 @@ export function useCanvas(id: string) {
     connection.current?.moveCursor(position);
   }
 
-  return { canvas, frames, peers, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame, moveCursor };
+  return { canvas, frames, peers, status, reconnect, addFrame, dragFrame, updateFrame, editLayer, deleteFrame, moveCursor };
 }

@@ -1,16 +1,5 @@
-import type { ReactNode } from "react";
-import {
-  Background,
-  BackgroundVariant,
-  Panel,
-  ReactFlow,
-  ReactFlowProvider,
-  useReactFlow,
-  useViewport,
-  useViewportStore,
-  type FitViewOptions,
-  type NodeProps,
-} from "@xyflow/react";
+import { useEffect, useEffectEvent, useState, type MouseEvent, type ReactNode } from "react";
+import { Background, BackgroundVariant, Panel, ReactFlow, ReactFlowProvider, useReactFlow, useViewport, type FitViewOptions } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { ArrowLeftIcon, ChevronDownIcon, FileIcon, MinusIcon, PlusIcon, SearchXIcon, WifiOffIcon } from "lucide-react";
 import type { CanvasStatus } from "@/backend";
@@ -25,16 +14,20 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
+import FrameView from "@/FrameView";
 import { useCanvas } from "@/hooks/useCanvas";
+import { getFrameDocument } from "@/hooks/useFrameDocuments";
 import { useFrameNodes, type FrameNode } from "@/hooks/useFrameNodes";
+import InspectorPanel from "@/InspectorPanel";
+import LayersPanel from "@/LayersPanel";
+import { pathOf, sameLayer, type LayerRef } from "@/lib/layers";
 import { PeerCursors, PresenceAvatars } from "@/Presence";
 import type { Frame } from "@design-terse/schemas";
 
 type FrameSize = { width: number; height: number };
 
-const nodeTypes = { frame: FrameNodeView };
+const nodeTypes = { frame: FrameView };
 const fitViewOptions: FitViewOptions = { padding: "48px", maxZoom: 1 };
-const deleteKeys = ["Backspace", "Delete"];
 const framePresets = [
   { name: "Desktop", width: 1440, height: 1024 },
   { name: "Tablet", width: 768, height: 1024 },
@@ -50,18 +43,49 @@ export default function CanvasView({ id }: { id: string }) {
 }
 
 function CanvasPage({ id }: { id: string }) {
-  const { canvas, frames, peers, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame, moveCursor } = useCanvas(id);
+  const { canvas, frames, peers, status, reconnect, addFrame, dragFrame, updateFrame, editLayer, deleteFrame, moveCursor } = useCanvas(id);
   const { fitBounds, screenToFlowPosition } = useReactFlow();
+  const [selection, setSelection] = useState<LayerRef | null>(null);
+  const [hover, setHover] = useState<LayerRef | null>(null);
 
   function createFrame(size: FrameSize) {
-    fitBounds(addFrame(size), { padding: "48px" });
+    const frame = addFrame(size);
+    fitBounds(frame, { padding: "48px" });
+    setSelection({ frameId: frame.id, path: [] });
   }
 
-  const { nodes, onNodesChange, onNodeDragStop, onNodesDelete } = useFrameNodes(frames, {
-    drag: dragFrame,
-    drop: moveFrame,
-    delete: deleteFrame,
+  function hoverLayer(layer: LayerRef | null) {
+    setHover((current) => (sameLayer(current, layer) ? current : layer));
+  }
+
+  function deleteLayer(layer: LayerRef) {
+    if (layer.path.length) editLayer(layer, (element) => element.remove());
+    else deleteFrame(layer.frameId);
+    setSelection(null);
+  }
+
+  /** The innermost element under the pointer, or the frame itself where there's none, like its label. */
+  function layerAt(event: MouseEvent, node: FrameNode): LayerRef {
+    const point = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    const element = getFrameDocument(node.id)?.elementFromPoint(point.x - node.position.x, point.y - node.position.y);
+    return { frameId: node.id, path: element ? pathOf(element) : [] };
+  }
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!selection || (event.target instanceof Element && event.target.closest("input, textarea, select, [role=dialog], [role=menu]"))) return;
+    if (event.key === "Escape") setSelection(selection.path.length ? { ...selection, path: selection.path.slice(0, -1) } : null);
+    if (event.key === "Backspace" || event.key === "Delete") deleteLayer(selection);
   });
+  useEffect(() => {
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const { nodes, onNodesChange, onNodeDragStop } = useFrameNodes(
+    frames,
+    { selection, hover },
+    { drag: dragFrame, drop: (id, position) => updateFrame(id, position) },
+  );
 
   return (
     <div className="flex h-dvh flex-col">
@@ -88,54 +112,59 @@ function CanvasPage({ id }: { id: string }) {
         <NewFrameMenu disabled={status !== "open"} onCreate={createFrame} />
       </header>
 
-      <main className="relative flex-1">
-        {nodes && (
-          <ReactFlow
-            nodes={nodes}
-            onNodesChange={onNodesChange}
-            onNodeDragStop={onNodeDragStop}
-            onNodesDelete={onNodesDelete}
-            onPointerMove={(event) => moveCursor(screenToFlowPosition({ x: event.clientX, y: event.clientY }))}
-            onPointerLeave={() => moveCursor(null)}
-            deleteKeyCode={deleteKeys}
-            nodeTypes={nodeTypes}
-            fitView
-            fitViewOptions={fitViewOptions}
-            minZoom={0.05}
-            maxZoom={4}
-            panOnScroll
-            nodesConnectable={false}
-            attributionPosition="bottom-left"
-          >
-            <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="var(--border)" bgColor="var(--background)" />
-            <PeerCursors peers={peers} />
-            {nodes.length > 0 && (
-              <Panel position="bottom-right">
-                <ZoomControls />
-              </Panel>
-            )}
-          </ReactFlow>
-        )}
+      <main className="flex min-h-0 flex-1">
+        {frames?.length ? <LayersPanel frames={frames} selection={selection} hover={hover} onSelect={setSelection} onHover={hoverLayer} /> : null}
 
-        <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
-          <CanvasState status={status} frames={frames} onRetry={reconnect} onCreate={createFrame} />
+        <div className="relative min-w-0 flex-1">
+          {nodes && (
+            <ReactFlow
+              nodes={nodes}
+              onNodesChange={onNodesChange}
+              onNodeDragStop={onNodeDragStop}
+              onNodeClick={(event, node) => setSelection(layerAt(event, node))}
+              onNodeMouseMove={(event, node) => hoverLayer(layerAt(event, node))}
+              onNodeMouseLeave={() => hoverLayer(null)}
+              onPaneClick={() => setSelection(null)}
+              onPointerMove={(event) => moveCursor(screenToFlowPosition({ x: event.clientX, y: event.clientY }))}
+              onPointerLeave={() => moveCursor(null)}
+              elementsSelectable={false}
+              deleteKeyCode={null}
+              nodeTypes={nodeTypes}
+              fitView
+              fitViewOptions={fitViewOptions}
+              minZoom={0.05}
+              maxZoom={4}
+              panOnScroll
+              nodesConnectable={false}
+              attributionPosition="bottom-left"
+            >
+              <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="var(--border)" bgColor="var(--background)" />
+              <PeerCursors peers={peers} />
+              {nodes.length > 0 && (
+                <Panel position="bottom-right">
+                  <ZoomControls />
+                </Panel>
+              )}
+            </ReactFlow>
+          )}
+
+          <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
+            <CanvasState status={status} frames={frames} onRetry={reconnect} onCreate={createFrame} />
+          </div>
         </div>
+
+        {frames?.length ? (
+          <InspectorPanel
+            frames={frames}
+            selection={selection}
+            onEdit={editLayer}
+            onUpdateFrame={updateFrame}
+            onSelect={setSelection}
+            onDelete={deleteLayer}
+          />
+        ) : null}
       </main>
     </div>
-  );
-}
-
-function FrameNodeView({ data, selected }: NodeProps<FrameNode>) {
-  const zoom = useViewportStore((state) => state.transform[2]);
-  return (
-    <iframe
-      title={data.title}
-      srcDoc={data.html}
-      sandbox=""
-      className={`pointer-events-none size-full bg-white ${selected ? "outline-solid outline-blue-500" : ""}`}
-      // Divided by zoom so the outline stays 2px on screen at any zoom level.
-      style={{ outlineWidth: 2 / zoom }}
-    />
   );
 }
 
