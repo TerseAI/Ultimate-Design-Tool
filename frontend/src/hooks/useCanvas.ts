@@ -41,5 +41,9 @@ export function useCanvas(id: string) {
     if (frame && (frame.x !== position.x || frame.y !== position.y)) connection.current?.saveFrame({ ...frame, ...position });
   }
 
-  return { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame };
+  function deleteFrame(id: string) {
+    connection.current?.deleteFrame(id);
+  }
+
+  return { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame };
 }

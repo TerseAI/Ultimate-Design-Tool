@@ -23,6 +23,7 @@ export const actors = {
                 "Canvas",
                 actorId,
                 [
+                    { name: "deleteFrame", result: "void" },
                     { name: "getCanvas", result: "value" },
                     { name: "getFrame", result: "value" },
                     { name: "saveFrame", result: "void" }

@@ -136,6 +136,24 @@ function createServer(userId: string) {
     },
   );
 
+  server.registerTool(
+    "delete_frame",
+    {
+      description: "Deletes a frame from a canvas. Anyone viewing the canvas sees it disappear.",
+      inputSchema: { canvasId: z.string(), frameId: z.string() },
+      outputSchema: { frameId: z.string() },
+      annotations: { destructiveHint: true, idempotentHint: true },
+    },
+    async ({ canvasId, frameId }) => {
+      const canvas = await findCanvas(canvasId, userId);
+      if (!canvas) return failure("Canvas not found.");
+      const actor = actors.Canvas.get(canvas.id);
+      if (!(await actor.getFrame(frameId))) return failure("Frame not found.");
+      await actor.deleteFrame(frameId);
+      return result({ frameId });
+    },
+  );
+
   return server;
 }
 

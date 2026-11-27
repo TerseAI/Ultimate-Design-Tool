@@ -22,6 +22,7 @@ export type CanvasConnection = {
     saveFrame: (frame: Frame) => void;
     /** Shares a live drag position with everyone else on the canvas, at most every 50ms. Doesn't save. */
     moveFrame: (id: string, position: { x: number; y: number }) => void;
+    deleteFrame: (id: string) => void;
     close: () => void;
 };
 
@@ -47,9 +48,20 @@ export function openCanvas(
             socket.onclose = () => on.status("closed");
             socket.onmessage = (event) => {
                 const message = canvasServerMessageSchema.parse(JSON.parse(event.data));
-                if (message.type === "canvas") frames = message.frames;
-                else if (message.type === "frame") frames = upsert(frames, message.frame);
-                else frames = frames.map((f) => (f.id === message.id ? { ...f, x: message.x, y: message.y } : f));
+                switch (message.type) {
+                    case "canvas":
+                        frames = message.frames;
+                        break;
+                    case "frame":
+                        frames = upsert(frames, message.frame);
+                        break;
+                    case "frameMoved":
+                        frames = frames.map((f) => (f.id === message.id ? { ...f, x: message.x, y: message.y } : f));
+                        break;
+                    case "frameDeleted":
+                        frames = frames.filter((f) => f.id !== message.id);
+                        break;
+                }
                 on.frames(frames);
             };
         })
@@ -67,6 +79,11 @@ export function openCanvas(
             if (now - lastMove < moveInterval) return;
             lastMove = now;
             send({ type: "moveFrame", id, ...position });
+        },
+        deleteFrame: (id) => {
+            frames = frames.filter((f) => f.id !== id);
+            on.frames(frames);
+            send({ type: "deleteFrame", id });
         },
         close: () => {
             closed = true;

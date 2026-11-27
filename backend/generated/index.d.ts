@@ -51,6 +51,10 @@ export declare namespace actors {
     namespace Canvas {
         type Stub = $ActorTypes["Canvas"]["Methods"]
         interface $MethodTypes {
+            ["deleteFrame"]: {
+                Args: Parameters<Stub["deleteFrame"]>
+                Result: Awaited<ReturnType<Stub["deleteFrame"]>>
+            }
             ["getCanvas"]: {
                 Args: Parameters<Stub["getCanvas"]>
                 Result: Awaited<ReturnType<Stub["getCanvas"]>>
@@ -68,10 +72,14 @@ export declare namespace actors {
         /**
          * Types for a method's arguments and return value.
          * @example
-         * type Args = actors.Canvas.Methods["getCanvas"]["Args"]
-         * type Result = actors.Canvas.Methods["getCanvas"]["Result"]
+         * type Args = actors.Canvas.Methods["deleteFrame"]["Args"]
+         * type Result = actors.Canvas.Methods["deleteFrame"]["Result"]
          */
         namespace Methods {
+            namespace deleteFrame {
+                type Args = $MethodTypes["deleteFrame"]["Args"]
+                type Result = $MethodTypes["deleteFrame"]["Result"]
+            }
             namespace getCanvas {
                 type Args = $MethodTypes["getCanvas"]["Args"]
                 type Result = $MethodTypes["getCanvas"]["Result"]

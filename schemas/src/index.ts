@@ -50,13 +50,15 @@ const framePositionSchema = { id: z.string(), x: z.number(), y: z.number() };
 export const canvasClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("saveFrame"), frame: frameSchema }),
   z.object({ type: z.literal("moveFrame"), ...framePositionSchema }),
+  z.object({ type: z.literal("deleteFrame"), id: z.string() }),
 ]);
 export type CanvasClientMessage = z.infer<typeof canvasClientMessageSchema>;
 
-/** What the Canvas actor sends back: every frame on connect, each frame as it's saved, and other people's drags. */
+/** What the Canvas actor sends back: every frame on connect, each frame as it's saved or deleted, and other people's drags. */
 export const canvasServerMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("canvas"), frames: frameSchema.array() }),
   z.object({ type: z.literal("frame"), frame: frameSchema }),
   z.object({ type: z.literal("frameMoved"), ...framePositionSchema }),
+  z.object({ type: z.literal("frameDeleted"), id: z.string() }),
 ]);
 export type CanvasServerMessage = z.infer<typeof canvasServerMessageSchema>;

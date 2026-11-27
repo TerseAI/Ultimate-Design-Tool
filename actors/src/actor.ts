@@ -1,4 +1,5 @@
 import { canvasClientMessageSchema } from "@design-terse/schemas"
+import { eq } from "drizzle-orm"
 import { Actor, Ephemeral, type ActorContext, type ActorSocket } from "terse-sdk/actor"
 import { drizzle, migrate } from "terse-sdk/drizzle"
 import migrations from "./db/migrations/migrations.js"
@@ -9,11 +10,15 @@ export type FramePosition = { id: string; x: number; y: number }
 export type CanvasData = { frames: Frame[] }
 
 export type CanvasMetadata = { userId: string }
-export type CanvasIncoming = { type: "saveFrame"; frame: Frame } | ({ type: "moveFrame" } & FramePosition)
+export type CanvasIncoming =
+    | { type: "saveFrame"; frame: Frame }
+    | ({ type: "moveFrame" } & FramePosition)
+    | { type: "deleteFrame"; id: string }
 export type CanvasOutgoing =
     | { type: "canvas"; frames: Frame[] }
     | { type: "frame"; frame: Frame }
     | ({ type: "frameMoved" } & FramePosition)
+    | { type: "frameDeleted"; id: string }
 type CanvasSocket = ActorSocket<CanvasMetadata, CanvasOutgoing>
 
 // This is the representation of a Design Canvas. Each Canvas consists of a list of frames.
@@ -47,6 +52,12 @@ export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing
         this.broadcast({ type: "frame", frame })
     }
 
+    async deleteFrame(id: string): Promise<void> {
+        this.#frames.delete(id)
+        await this.#orm.delete(schema.frames).where(eq(schema.frames.id, id))
+        this.broadcast({ type: "frameDeleted", id })
+    }
+
     // Everytime someone connects via websocket, send down the current state of the canvas
     async onConnect(socket: CanvasSocket): Promise<void> {
         socket.send({ type: "canvas", ...(await this.getCanvas()) })
@@ -65,6 +76,8 @@ export class Canvas extends Actor<CanvasMetadata, CanvasIncoming, CanvasOutgoing
                 this.#frames.set(id, { ...frame, x, y })
                 return this.broadcast({ type: "frameMoved", id, x, y }, { except: socket })
             }
+            case "deleteFrame":
+                return this.deleteFrame(parsed.data.id)
         }
     }
 }

@@ -8,6 +8,7 @@ interface $CanvasContract {
     Outgoing: CanvasOutgoing
     State: {}
     Methods: {
+        deleteFrame(id: string): Promise<void>
         getCanvas(): Promise<CanvasData>
         getFrame(id: string): Promise<Frame | null>
         saveFrame(frame: Frame): Promise<void>
@@ -24,6 +25,10 @@ type CanvasIncoming =
     | ({
           type: "moveFrame"
       } & FramePosition)
+    | {
+          type: "deleteFrame"
+          id: string
+      }
 type CanvasMetadata = {
     userId: string
 }
@@ -39,6 +44,10 @@ type CanvasOutgoing =
     | ({
           type: "frameMoved"
       } & FramePosition)
+    | {
+          type: "frameDeleted"
+          id: string
+      }
 type Frame = {
     id: string
     html: string

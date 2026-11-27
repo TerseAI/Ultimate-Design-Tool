@@ -7,6 +7,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   useViewport,
+  useViewportStore,
   type FitViewOptions,
   type NodeProps,
 } from "@xyflow/react";
@@ -31,6 +32,7 @@ type FrameSize = { width: number; height: number };
 
 const nodeTypes = { frame: FrameNodeView };
 const fitViewOptions: FitViewOptions = { padding: "48px", maxZoom: 1 };
+const deleteKeys = ["Backspace", "Delete"];
 const framePresets = [
   { name: "Desktop", width: 1440, height: 1024 },
   { name: "Tablet", width: 768, height: 1024 },
@@ -46,14 +48,18 @@ export default function CanvasView({ id }: { id: string }) {
 }
 
 function CanvasPage({ id }: { id: string }) {
-  const { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame } = useCanvas(id);
+  const { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame } = useCanvas(id);
   const { fitBounds } = useReactFlow();
 
   function createFrame(size: FrameSize) {
     fitBounds(addFrame(size), { padding: "48px" });
   }
 
-  const { nodes, onNodesChange, onNodeDragStop } = useFrameNodes(frames, { drag: dragFrame, drop: moveFrame });
+  const { nodes, onNodesChange, onNodeDragStop, onNodesDelete } = useFrameNodes(frames, {
+    drag: dragFrame,
+    drop: moveFrame,
+    delete: deleteFrame,
+  });
 
   return (
     <div className="flex h-dvh flex-col">
@@ -84,6 +90,8 @@ function CanvasPage({ id }: { id: string }) {
             nodes={nodes}
             onNodesChange={onNodesChange}
             onNodeDragStop={onNodeDragStop}
+            onNodesDelete={onNodesDelete}
+            deleteKeyCode={deleteKeys}
             nodeTypes={nodeTypes}
             fitView
             fitViewOptions={fitViewOptions}
@@ -91,7 +99,6 @@ function CanvasPage({ id }: { id: string }) {
             maxZoom={4}
             panOnScroll
             nodesConnectable={false}
-            elementsSelectable={false}
             attributionPosition="bottom-left"
           >
             <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="var(--border)" bgColor="var(--background)" />
@@ -111,8 +118,18 @@ function CanvasPage({ id }: { id: string }) {
   );
 }
 
-function FrameNodeView({ data }: NodeProps<FrameNode>) {
-  return <iframe title={data.title} srcDoc={data.html} sandbox="" className="pointer-events-none size-full bg-white" />;
+function FrameNodeView({ data, selected }: NodeProps<FrameNode>) {
+  const zoom = useViewportStore((state) => state.transform[2]);
+  return (
+    <iframe
+      title={data.title}
+      srcDoc={data.html}
+      sandbox=""
+      className={`pointer-events-none size-full bg-white ${selected ? "outline-solid outline-blue-500" : ""}`}
+      // Divided by zoom so the outline stays 2px on screen at any zoom level.
+      style={{ outlineWidth: 2 / zoom }}
+    />
+  );
 }
 
 function NewFrameMenu({ disabled, onCreate }: { disabled?: boolean; onCreate: (size: FrameSize) => void }) {
