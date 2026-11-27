@@ -51,13 +51,17 @@ app.post("/canvases", withAuth, async (req, res) => {
 });
 
 app.get<{ id: string }>("/canvases/:id", withAuth, async (req, res) => {
-  const userId = res.locals.user.id;
+  const { id: userId, firstName, lastName, email, profilePictureUrl } = res.locals.user;
   const canvas = await prisma.canvas.findFirst({ where: { id: req.params.id, organizationId: res.locals.organizationId } });
   if (!canvas) {
     res.sendStatus(404);
     return;
   }
-  const { websocketUrl } = await actors.Canvas.prepareWebsocket({ actorId: canvas.id, metadata: { userId } });
+  const name = [firstName, lastName].filter(Boolean).join(" ") || email;
+  const { websocketUrl } = await actors.Canvas.prepareWebsocket({
+    actorId: canvas.id,
+    metadata: { userId, name, avatarUrl: profilePictureUrl },
+  });
   res.json({ canvas, websocketUrl });
 });
 

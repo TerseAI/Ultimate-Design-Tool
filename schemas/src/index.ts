@@ -43,7 +43,6 @@ export type Frame = z.infer<typeof frameSchema>;
 
 const frameGap = 100;
 
-/** Where a new frame goes: to the right of the existing ones, lined up with the topmost. */
 export function nextFramePosition(frames: Frame[]): { x: number; y: number } {
   if (!frames.length) return { x: 0, y: 0 };
   return { x: Math.max(...frames.map((f) => f.x + f.width)) + frameGap, y: Math.min(...frames.map((f) => f.y)) };
@@ -54,19 +53,31 @@ export type CanvasData = z.infer<typeof canvasDataSchema>;
 
 const framePositionSchema = { id: z.string(), x: z.number(), y: z.number() };
 
-/** What a browser sends to the Canvas actor over its WebSocket. `moveFrame` is a live drag position and isn't saved. */
+export const pointSchema = z.object({ x: z.number(), y: z.number() });
+export type Point = z.infer<typeof pointSchema>;
+
+export const peerSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  name: z.string(),
+  avatarUrl: z.string().nullable(),
+});
+export type Peer = z.infer<typeof peerSchema>;
+
 export const canvasClientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("saveFrame"), frame: frameSchema }),
   z.object({ type: z.literal("moveFrame"), ...framePositionSchema }),
   z.object({ type: z.literal("deleteFrame"), id: z.string() }),
+  z.object({ type: z.literal("cursor"), position: pointSchema.nullable() }),
 ]);
 export type CanvasClientMessage = z.infer<typeof canvasClientMessageSchema>;
 
-/** What the Canvas actor sends back: every frame on connect, each frame as it's saved or deleted, and other people's drags. */
 export const canvasServerMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("canvas"), frames: frameSchema.array() }),
+  z.object({ type: z.literal("canvas"), frames: frameSchema.array(), peers: peerSchema.array(), selfId: z.string() }),
   z.object({ type: z.literal("frame"), frame: frameSchema }),
   z.object({ type: z.literal("frameMoved"), ...framePositionSchema }),
   z.object({ type: z.literal("frameDeleted"), id: z.string() }),
+  z.object({ type: z.literal("presence"), peers: peerSchema.array() }),
+  z.object({ type: z.literal("cursor"), peerId: z.string(), position: pointSchema.nullable() }),
 ]);
 export type CanvasServerMessage = z.infer<typeof canvasServerMessageSchema>;

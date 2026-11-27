@@ -26,6 +26,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Spinner } from "@/components/ui/spinner";
 import { useCanvas } from "@/hooks/useCanvas";
 import { useFrameNodes, type FrameNode } from "@/hooks/useFrameNodes";
+import { PeerCursors, PresenceAvatars } from "@/Presence";
 import type { Frame } from "@design-terse/schemas";
 
 type FrameSize = { width: number; height: number };
@@ -48,8 +49,8 @@ export default function CanvasView({ id }: { id: string }) {
 }
 
 function CanvasPage({ id }: { id: string }) {
-  const { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame } = useCanvas(id);
-  const { fitBounds } = useReactFlow();
+  const { canvas, frames, peers, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame, moveCursor } = useCanvas(id);
+  const { fitBounds, screenToFlowPosition } = useReactFlow();
 
   function createFrame(size: FrameSize) {
     fitBounds(addFrame(size), { padding: "48px" });
@@ -81,6 +82,7 @@ function CanvasPage({ id }: { id: string }) {
             </Button>
           </>
         )}
+        <PresenceAvatars peers={peers} />
         <NewFrameMenu disabled={status !== "open"} onCreate={createFrame} />
       </header>
 
@@ -91,6 +93,8 @@ function CanvasPage({ id }: { id: string }) {
             onNodesChange={onNodesChange}
             onNodeDragStop={onNodeDragStop}
             onNodesDelete={onNodesDelete}
+            onPointerMove={(event) => moveCursor(screenToFlowPosition({ x: event.clientX, y: event.clientY }))}
+            onPointerLeave={() => moveCursor(null)}
             deleteKeyCode={deleteKeys}
             nodeTypes={nodeTypes}
             fitView
@@ -102,6 +106,7 @@ function CanvasPage({ id }: { id: string }) {
             attributionPosition="bottom-left"
           >
             <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="var(--border)" bgColor="var(--background)" />
+            <PeerCursors peers={peers} />
             {nodes.length > 0 && (
               <Panel position="bottom-right">
                 <ZoomControls />

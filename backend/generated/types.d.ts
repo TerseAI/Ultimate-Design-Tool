@@ -29,13 +29,21 @@ type CanvasIncoming =
           type: "deleteFrame"
           id: string
       }
+    | {
+          type: "cursor"
+          position: Point | null
+      }
 type CanvasMetadata = {
     userId: string
+    name: string
+    avatarUrl: string | null
 }
 type CanvasOutgoing =
     | {
           type: "canvas"
           frames: Frame[]
+          peers: Peer[]
+          selfId: string
       }
     | {
           type: "frame"
@@ -48,6 +56,15 @@ type CanvasOutgoing =
           type: "frameDeleted"
           id: string
       }
+    | {
+          type: "presence"
+          peers: Peer[]
+      }
+    | {
+          type: "cursor"
+          peerId: string
+          position: Point | null
+      }
 type Frame = {
     id: string
     html: string
@@ -58,6 +75,13 @@ type Frame = {
 }
 type FramePosition = {
     id: string
+    x: number
+    y: number
+}
+type Peer = CanvasMetadata & {
+    id: string
+}
+type Point = {
     x: number
     y: number
 }

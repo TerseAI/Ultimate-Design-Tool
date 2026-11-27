@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { openCanvas, type CanvasConnection, type CanvasStatus } from "@/backend";
-import { nextFramePosition, type Canvas, type Frame } from "@design-terse/schemas";
+import { openCanvas, type CanvasConnection, type CanvasPeer, type CanvasStatus } from "@/backend";
+import { nextFramePosition, type Canvas, type Frame, type Point } from "@design-terse/schemas";
 
 const blankHtml = "<!doctype html><html><body></body></html>";
 
-/** Connects to a canvas, keeps its frames live, and adds new ones. */
+/** Connects to a canvas, keeps its frames and the people on it live, and adds new frames. */
 export function useCanvas(id: string) {
   const [canvas, setCanvas] = useState<Canvas | null>(null);
   const [frames, setFrames] = useState<Frame[] | null>(null);
+  const [peers, setPeers] = useState<CanvasPeer[]>([]);
   const [status, setStatus] = useState<CanvasStatus>("loading");
   const [attempt, setAttempt] = useState(0);
   const connection = useRef<CanvasConnection | null>(null);
 
   useEffect(() => {
-    const opened = openCanvas(id, { canvas: setCanvas, frames: setFrames, status: setStatus });
+    const opened = openCanvas(id, { canvas: setCanvas, frames: setFrames, peers: setPeers, status: setStatus });
     connection.current = opened;
     return opened.close;
   }, [id, attempt]);
@@ -45,5 +46,10 @@ export function useCanvas(id: string) {
     connection.current?.deleteFrame(id);
   }
 
-  return { canvas, frames, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame };
+  /** Shows this pointer to everyone else, in canvas coordinates; null when it leaves the canvas. */
+  function moveCursor(position: Point | null) {
+    connection.current?.moveCursor(position);
+  }
+
+  return { canvas, frames, peers, status, reconnect, addFrame, dragFrame, moveFrame, deleteFrame, moveCursor };
 }

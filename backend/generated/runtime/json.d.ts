@@ -4,6 +4,5 @@ type JsonObject = {
 };
 type JsonValue = JsonPrimitive | JsonObject | readonly JsonValue[];
 declare function cloneJson(value: unknown, label: string): JsonValue;
-declare function serializeJson(value: unknown, label: string): string;
-export { cloneJson, serializeJson };
+export { cloneJson };
 export type { JsonValue };
