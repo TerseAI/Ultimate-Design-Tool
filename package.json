@@ -1,0 +1,8 @@
+{
+  "name": "design-terse",
+  "private": true,
+  "workspaces": ["actors", "backend", "frontend", "schemas"],
+  "scripts": {
+    "dev": "bun run --filter '*' --elide-lines=0 dev"
+  }
+}

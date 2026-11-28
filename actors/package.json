@@ -4,10 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "terse actor dev"
   },
   "dependencies": {
-    "@design-terse/schemas": "file:../schemas",
+    "@design-terse/schemas": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "terse-sdk": "0.24.2"
   },

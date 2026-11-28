@@ -1,4 +1,3 @@
-import "./env";
 import { createCanvasSchema } from "@design-terse/schemas";
 import cookieParser from "cookie-parser";
 import cors from "cors";

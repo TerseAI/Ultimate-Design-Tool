@@ -4,6 +4,20 @@ In this code base, you will find a simple multiplayer design tool built fully wi
 
 ![A Design Terse canvas with two mobile frames and a desktop landing page](docs/canvas.png)
 
+## Running Locally
+
+The repo is a Bun workspace. With [Bun](https://bun.com) and the `terse` CLI installed:
+
+> Note: You will need a WorkOS account + env variables set up.
+
+```sh
+bun install
+cp backend/.env.example backend/.env.local  # then fill it in
+bun run dev
+```
+
+That runs the actors (`terse actor dev`, port 7100), the backend (port 3000), and the frontend (port 5173) together.
+
 ## The Actors
 
 In the `actors` folder, you will find the `Canvas` actor. This is the core of the project. Every canvas gets its own tiny server + SQLite DB.
