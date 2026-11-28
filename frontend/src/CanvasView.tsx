@@ -113,7 +113,7 @@ function CanvasPage({ id }: { id: string }) {
       </header>
 
       <main className="flex min-h-0 flex-1">
-        {frames?.length ? <LayersPanel frames={frames} selection={selection} hover={hover} onSelect={setSelection} onHover={hoverLayer} /> : null}
+        {frames && <LayersPanel frames={frames} selection={selection} hover={hover} onSelect={setSelection} onHover={hoverLayer} />}
 
         <div className="relative min-w-0 flex-1">
           {nodes && (
@@ -153,7 +153,7 @@ function CanvasPage({ id }: { id: string }) {
           </div>
         </div>
 
-        {frames?.length ? (
+        {frames && (
           <InspectorPanel
             frames={frames}
             selection={selection}
@@ -162,7 +162,7 @@ function CanvasPage({ id }: { id: string }) {
             onSelect={setSelection}
             onDelete={deleteLayer}
           />
-        ) : null}
+        )}
       </main>
     </div>
   );
