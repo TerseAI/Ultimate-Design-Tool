@@ -2,6 +2,8 @@
 
 In this code base, you will find a simple multiplayer design tool built fully with Durable Actors powering the canvas + coordination.
 
+For a more detailed explanation of how this works, check our our [blog post](https://www.useterse.ai/blog/building-a-multiplayer-ai-tool).
+
 ![A Design Terse canvas with two mobile frames and a desktop landing page](docs/canvas.png)
 
 ## Running Locally
