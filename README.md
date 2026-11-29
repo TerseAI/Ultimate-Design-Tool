@@ -8,7 +8,7 @@ In this code base, you will find a simple multiplayer design tool built fully wi
 
 The repo is a Bun workspace. With [Bun](https://bun.com) and the `terse` CLI installed:
 
-> Note: You will need a WorkOS account + env variables set up.
+> Note: You will need a WorkOS account + env variables set up. In the project, you will find a .env.example. I recommend pointing computer use at it to set up all of the WorkOS stuff.
 
 ```sh
 bun install
